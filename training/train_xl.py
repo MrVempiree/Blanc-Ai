@@ -390,7 +390,10 @@ class AdamState:
             self.v[k] = b2 * self.v[k] + (1 - b2) * g * g
             mhat = self.m[k] / (1 - b1 ** self.t)
             vhat = self.v[k] / (1 - b2 ** self.t)
-            p -= self.lr * (mhat / (np.sqrt(vhat) + eps) + self.wd * p)
+            # Decoupled AdamW: only decay 2D non-embedding matrices (skip LayerNorm, biases, embeddings).
+            if self.wd > 0 and p.ndim >= 2 and k not in ("tok_emb", "pos_emb"):
+                p *= (1.0 - self.lr * self.wd)
+            p -= self.lr * (mhat / (np.sqrt(vhat) + eps))
 
 
 PROMPTS = [
