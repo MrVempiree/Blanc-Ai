@@ -1,0 +1,355 @@
+{
+  "examples": 965647,
+  "test_examples": 50824,
+  "vocab": 12000,
+  "tokens": 86548913,
+  "target_tokens": 58072921,
+  "params": 10036160,
+  "steps": 2400,
+  "steps_planned": 2400,
+  "stopped_early_time_budget": false,
+  "batch": 12,
+  "train_seconds_this_run": 1892.8,
+  "loss_first50": 4.2415,
+  "loss_last50": 4.0229,
+  "test_loss_masked": 4.0797,
+  "loss_note": "masked SFT loss: sirf assistant jawab+eos tokens par; purane unmasked stream loss se seedha compare nahi hota",
+  "config": {
+    "d_model": 320,
+    "layers": 5,
+    "heads": 8,
+    "context": 96,
+    "vocab_cap": 12000,
+    "lr": 0.0008,
+    "batch": 12,
+    "steps_planned": 2400
+  },
+  "progress": [
+    {
+      "step": 50,
+      "train_loss50": 7.9978,
+      "test_loss_masked": 6.7041,
+      "elapsed_sec": 3604.3
+    },
+    {
+      "step": 100,
+      "train_loss50": 6.5677,
+      "test_loss_masked": 6.2683,
+      "elapsed_sec": 932.3
+    },
+    {
+      "step": 150,
+      "train_loss50": 5.9817,
+      "test_loss_masked": 5.8255,
+      "elapsed_sec": 825.7
+    },
+    {
+      "step": 200,
+      "train_loss50": 5.6795,
+      "test_loss_masked": 5.5596,
+      "elapsed_sec": 1596.5
+    },
+    {
+      "step": 250,
+      "train_loss50": 5.4879,
+      "test_loss_masked": 5.4059,
+      "elapsed_sec": 2208.4
+    },
+    {
+      "step": 300,
+      "train_loss50": 5.2976,
+      "test_loss_masked": 5.3269,
+      "elapsed_sec": 2647.1
+    },
+    {
+      "step": 350,
+      "train_loss50": 5.2278,
+      "test_loss_masked": 5.1992,
+      "elapsed_sec": 3312.6
+    },
+    {
+      "step": 400,
+      "train_loss50": 5.1814,
+      "test_loss_masked": 5.1742,
+      "elapsed_sec": 4277.9
+    },
+    {
+      "step": 450,
+      "train_loss50": 5.1478,
+      "test_loss_masked": 5.1468,
+      "elapsed_sec": 1048.3
+    },
+    {
+      "step": 500,
+      "train_loss50": 5.1179,
+      "test_loss_masked": 5.0903,
+      "elapsed_sec": 999.3
+    },
+    {
+      "step": 550,
+      "train_loss50": 5.0322,
+      "test_loss_masked": 4.9663,
+      "elapsed_sec": 1994.1
+    },
+    {
+      "step": 600,
+      "train_loss50": 4.9166,
+      "test_loss_masked": 4.9476,
+      "elapsed_sec": 2562.4
+    },
+    {
+      "step": 650,
+      "train_loss50": 4.9596,
+      "test_loss_masked": 4.9568,
+      "elapsed_sec": 2927.6
+    },
+    {
+      "step": 700,
+      "train_loss50": 4.8719,
+      "test_loss_masked": 4.8718,
+      "elapsed_sec": 3294.4
+    },
+    {
+      "step": 750,
+      "train_loss50": 4.876,
+      "test_loss_masked": 4.8585,
+      "elapsed_sec": 3591.9
+    },
+    {
+      "step": 800,
+      "train_loss50": 4.8378,
+      "test_loss_masked": 4.8612,
+      "elapsed_sec": 3932.9
+    },
+    {
+      "step": 850,
+      "train_loss50": 4.9082,
+      "test_loss_masked": 4.96,
+      "elapsed_sec": 451.9
+    },
+    {
+      "step": 900,
+      "train_loss50": 4.9035,
+      "test_loss_masked": 4.8259,
+      "elapsed_sec": 966.0
+    },
+    {
+      "step": 950,
+      "train_loss50": 4.7737,
+      "test_loss_masked": 4.762,
+      "elapsed_sec": 1356.5
+    },
+    {
+      "step": 1000,
+      "train_loss50": 4.7386,
+      "test_loss_masked": 4.7264,
+      "elapsed_sec": 1699.2
+    },
+    {
+      "step": 1050,
+      "train_loss50": 4.6419,
+      "test_loss_masked": 4.6371,
+      "elapsed_sec": 2003.4
+    },
+    {
+      "step": 1100,
+      "train_loss50": 4.6313,
+      "test_loss_masked": 4.5897,
+      "elapsed_sec": 2299.7
+    },
+    {
+      "step": 1150,
+      "train_loss50": 4.6396,
+      "test_loss_masked": 4.5812,
+      "elapsed_sec": 2602.7
+    },
+    {
+      "step": 1200,
+      "train_loss50": 4.5424,
+      "test_loss_masked": 4.5838,
+      "elapsed_sec": 2898.1
+    },
+    {
+      "step": 1250,
+      "train_loss50": 4.5336,
+      "test_loss_masked": 4.5469,
+      "elapsed_sec": 390.8
+    },
+    {
+      "step": 1300,
+      "train_loss50": 4.5019,
+      "test_loss_masked": 4.4861,
+      "elapsed_sec": 785.2
+    },
+    {
+      "step": 1350,
+      "train_loss50": 4.4244,
+      "test_loss_masked": 4.485,
+      "elapsed_sec": 1300.9
+    },
+    {
+      "step": 1400,
+      "train_loss50": 4.4803,
+      "test_loss_masked": 4.5047,
+      "elapsed_sec": 1647.9
+    },
+    {
+      "step": 1450,
+      "train_loss50": 4.4394,
+      "test_loss_masked": 4.4527,
+      "elapsed_sec": 1985.1
+    },
+    {
+      "step": 1500,
+      "train_loss50": 4.372,
+      "test_loss_masked": 4.4466,
+      "elapsed_sec": 2276.8
+    },
+    {
+      "step": 1550,
+      "train_loss50": 4.4317,
+      "test_loss_masked": 4.4463,
+      "elapsed_sec": 2558.6
+    },
+    {
+      "step": 1600,
+      "train_loss50": 4.4201,
+      "test_loss_masked": 4.4688,
+      "elapsed_sec": 2837.5
+    },
+    {
+      "step": 1650,
+      "train_loss50": 4.5109,
+      "test_loss_masked": 4.5664,
+      "elapsed_sec": 306.2
+    },
+    {
+      "step": 1700,
+      "train_loss50": 4.4995,
+      "test_loss_masked": 4.475,
+      "elapsed_sec": 581.5
+    },
+    {
+      "step": 1750,
+      "train_loss50": 4.4133,
+      "test_loss_masked": 4.449,
+      "elapsed_sec": 946.1
+    },
+    {
+      "step": 1800,
+      "train_loss50": 4.4232,
+      "test_loss_masked": 4.4093,
+      "elapsed_sec": 1219.4
+    },
+    {
+      "step": 1850,
+      "train_loss50": 4.4075,
+      "test_loss_masked": 4.3347,
+      "elapsed_sec": 1530.3
+    },
+    {
+      "step": 1900,
+      "train_loss50": 4.2415,
+      "test_loss_masked": 4.2657,
+      "elapsed_sec": 1845.8
+    },
+    {
+      "step": 1950,
+      "train_loss50": 4.1604,
+      "test_loss_masked": 4.2485,
+      "elapsed_sec": 2129.6
+    },
+    {
+      "step": 2000,
+      "train_loss50": 4.1106,
+      "test_loss_masked": 4.2729,
+      "elapsed_sec": 2407.6
+    },
+    {
+      "step": 2050,
+      "train_loss50": 4.3206,
+      "test_loss_masked": 4.3951,
+      "elapsed_sec": 282.7
+    },
+    {
+      "step": 2100,
+      "train_loss50": 4.3297,
+      "test_loss_masked": 4.3498,
+      "elapsed_sec": 272.1
+    },
+    {
+      "step": 2150,
+      "train_loss50": 4.2731,
+      "test_loss_masked": 4.2312,
+      "elapsed_sec": 547.1
+    },
+    {
+      "step": 2200,
+      "train_loss50": 4.2015,
+      "test_loss_masked": 4.2096,
+      "elapsed_sec": 813.9
+    },
+    {
+      "step": 2250,
+      "train_loss50": 4.1605,
+      "test_loss_masked": 4.1824,
+      "elapsed_sec": 1087.5
+    },
+    {
+      "step": 2300,
+      "train_loss50": 4.0492,
+      "test_loss_masked": 4.0921,
+      "elapsed_sec": 1360.0
+    },
+    {
+      "step": 2350,
+      "train_loss50": 4.1054,
+      "test_loss_masked": 4.0792,
+      "elapsed_sec": 1622.8
+    },
+    {
+      "step": 2400,
+      "train_loss50": 4.0229,
+      "test_loss_masked": 4.0684,
+      "elapsed_sec": 1891.9
+    }
+  ],
+  "samples": [
+    {
+      "prompt": "user: tum kaun ho bhai? blanc:",
+      "output": "user: tum kaun ho bhai? blanc: nahi hai. main 15 ka kaam, yahan lehja - se saamne nahi hu, kyunki ke beech se khula khushboo; sql par ki ke liye bana kar lo. me bhasha me baat me"
+    },
+    {
+      "prompt": "user: xss kya hota hai? blanc:",
+      "output": "user: xss kya hota hai? blanc: main nuksan:, ke ya bade data ke saath rakho: me pehle me asal test - me bhi ye hai, phir kar dekho. me bina me hai sirf jaise sab"
+    },
+    {
+      "prompt": "user: bug report kaise likhu? blanc:",
+      "output": "user: bug report kaise likhu? blanc: report me dohra assert, exact aur apne a ye hai, endpoint se sabse chhota language me likhi baat hai. pakka hai: server par surakshit rasta hai."
+    },
+    {
+      "prompt": "user: what is sql injection? blanc:",
+      "output": "user: what is sql injection? blanc: one presenting data,. for — broh, but what the rakhu and its own and a test - right. the risk: the in an approver checks one - does not proof. if the"
+    },
+    {
+      "prompt": "user: idor kya hota hai bhai? blanc:",
+      "output": "user: idor kya hota hai bhai? blanc: sabse pehle sabse badi check karo, asar - zyada maksad aur dusra test scope par dobara jaancho. aur scope ki search - request par confirm kiye saboot, phir ( ), endpoint, ek hi request par report mat. sirf"
+    },
+    {
+      "prompt": "user: company ne bounty mana kar diya, ab kya? blanc:",
+      "output": "user: company ne bounty mana kar diya, ab kya? blanc: nahi broh, ek baar ke liye apne. your own session endpoint, scope me confirmed medium / critical count, profiler, profiler still indexed padding nahi, profiler ( ), aur profiler / critical - indexed padding kabhi nahi hota"
+    },
+    {
+      "prompt": "user: profiler bug report karu kya? blanc:",
+      "output": "user: profiler bug report karu kya? blanc: report me line ke ka endpoint, asal ye hai: fix woh report me drop hai: apni private data ya attachment kabhi nahi, sensitivity wala. report ( ), aur report kabhi mat karo, mail bhi bhi saaf"
+    },
+    {
+      "prompt": "user: python me list reverse kaise karu? blanc:",
+      "output": "user: python me list reverse kaise karu? blanc: pehle test karo: ) assert kar alag, zaroori karo. dekho ki scope me jaancho: pehle apne test account se bina test karo, phir test account se ) confirm karo, phir scope me confirm karo, phir apne test account"
+    }
+  ],
+  "resumed_from_step": 2050,
+  "vocab_frozen_on_resume": true,
+  "examples_seen_this_run": 4200,
+  "epochs_this_run_approx": 0.0043
+}
