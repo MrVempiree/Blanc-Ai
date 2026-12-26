@@ -82,7 +82,7 @@ This project is published open source so the work, the metrics, and the limitati
 | Training examples | 965,647 |
 | Held-out test examples | 50,824 |
 
-Loss is **masked SFT loss**, computed only on assistant answer tokens plus the end-of-sequence token. Train and test loss are close, which indicates the model is learning general patterns rather than memorizing the training set. However, 2,400 steps on a dataset of this size is far from enough for clean, reliable answers — more training, better data, and evaluation are still needed.
+Loss is **masked SFT loss**, computed only on assistant answer tokens plus the end-of-sequence token. At 2,400 steps × batch 12 = 28,800 draws with replacement (~0.03 epochs of 965,647 training examples), ~97% of the dataset has not been seen yet — train and test loss remain close largely because the model is still early in training and far from memorization. More training, better data, and evaluation are still needed for clean, reliable answers.
 
 **What Blanc-Ai is not:**
 

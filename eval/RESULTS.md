@@ -36,8 +36,19 @@ unmasked stream loss from other setups.
 | Held-out test loss at step 50 | 6.7041 | 2026-12-23 |
 
 Dataset: 1,016,471 cleaned examples (965,647 train / 50,824 held-out
-test). Train and test loss are close, which indicates general-pattern
-learning rather than memorization. Full loss curve: `metrics_xl.json`.
+test). Note on the close train/test loss gap: `train_xl.py` draws
+`2,400 × 12 = 28,800` samples with replacement from 965,647 training
+examples (~**0.03 epochs**), so ~97% of the training set has not been
+seen yet — memorization is not yet possible at this stage. Full loss
+curve: `metrics_xl.json`.
+
+> **Reporting notes on `metrics_xl.json` (measured run):**
+> - `"loss_first50": 4.2415` came from the resumed run's `losses[-200:]`
+>   tail (around step 1,850–1,900), **not** steps 1–50 (`7.9978` in
+>   `progress[0]`).
+> - `elapsed_sec` in `progress` reset on each checkpoint resume
+>   (steps 100, 150, 450, 500, 850, 1250, 1650, 2050, 2100). Summing
+>   each run segment gives ~**24,113.5s** (~6.7 hours) total across runs.
 
 ## Honest samples (step 2,400)
 
@@ -52,6 +63,7 @@ broken. This is the current truth of the model.
 | bug report kaise likhu? | "report me dohra assert, exact aur apne a ye hai..." | Garbled |
 | what is sql injection? | "one presenting data,. for — broh, but what the rakhu..." | Garbled |
 | idor kya hota hai bhai? | "sabse pehle sabse badi check karo, asar..." | Fragments only |
+| company ne bounty mana kar diya, ab kya? | "nahi broh, ek baar ke liye apne. your own session..." | Garbled |
 | profiler bug report karu kya? | "report me line ke ka endpoint, asal ye hai..." | Garbled |
 | python me list reverse kaise karu? | "pehle test karo: ) assert kar alag..." | Garbled |
 

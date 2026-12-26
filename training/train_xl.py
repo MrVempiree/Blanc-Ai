@@ -388,12 +388,15 @@ def eval_masked(model, X, Y, batch, rng, batches=30):
     return float(np.mean(losses))
 
 
-def save_checkpoint(model, opt, step, losses, config, path):
+def save_checkpoint(model, opt, step, losses, config, path,
+                    loss_first50=None, cumulative_elapsed_sec=0.0):
     data = {f"w::{k}": v for k, v in model.w.items()}
     data.update({f"m::{k}": v for k, v in opt.m.items()})
     data.update({f"v::{k}": v for k, v in opt.v.items()})
     data["meta"] = np.array([json.dumps({
         "step": step, "adam_t": opt.t, "losses_tail": losses[-200:],
+        "loss_first50": loss_first50,
+        "cumulative_elapsed_sec": round(float(cumulative_elapsed_sec), 1),
         "config": config,
     })])
     tmp = path.with_suffix(".tmp.npz")
@@ -474,6 +477,8 @@ def main():
     ckpt_path = ART / "checkpoint_full.npz"
     start_step = 0
     losses = []
+    loss_first50 = None
+    prev_elapsed_sec = 0.0
     if args.resume and ckpt_path.exists():
         z = np.load(ckpt_path, allow_pickle=False)
         meta = json.loads(str(z["meta"][0]))
@@ -484,6 +489,8 @@ def main():
         opt.t = meta["adam_t"]
         start_step = meta["step"]
         losses = list(meta.get("losses_tail", []))
+        loss_first50 = meta.get("loss_first50")
+        prev_elapsed_sec = float(meta.get("cumulative_elapsed_sec", 0.0))
         print(f"resume step={start_step}", flush=True)
 
     rng = np.random.default_rng(11 + start_step)
@@ -511,6 +518,8 @@ def main():
                 g *= 1.0 / total
         opt.step(model.w, model.grads)
         losses.append(loss)
+        if loss_first50 is None and start_step == 0 and len(losses) == 50:
+            loss_first50 = round(float(np.mean(losses[:50])), 4)
 
         if step % 50 == 0 or step == start_step + 1:
             elapsed = time.time() - t_start
@@ -522,25 +531,33 @@ def main():
             elapsed = time.time() - t_start
             entry = {"step": step, "train_loss50": round(float(np.mean(losses[-50:])), 4),
                      "test_loss_masked": round(test_loss, 4),
-                     "elapsed_sec": round(elapsed, 1)}
+                     "elapsed_sec": round(elapsed, 1),
+                     "cumulative_elapsed_sec": round(prev_elapsed_sec + elapsed, 1)}
             progress.append(entry)
             (ART / "train_progress.json").write_text(
                 json.dumps(progress, indent=2), encoding="utf-8")
             print(f"  eval step {step}: test_loss_masked {test_loss:.4f}", flush=True)
 
         if step % args.checkpoint_every == 0 or step == args.steps:
-            save_checkpoint(model, opt, step, losses, config, ckpt_path)
+            save_checkpoint(model, opt, step, losses, config, ckpt_path,
+                            loss_first50=loss_first50,
+                            cumulative_elapsed_sec=prev_elapsed_sec + (time.time() - t_start))
             np.savez(ART / "blanc_nano.npz", **model.w)
             (ART / "vocab.json").write_text(
                 json.dumps(tok.vocab, ensure_ascii=False), encoding="utf-8")
 
         if args.time_budget_min and (time.time() - t_start) > args.time_budget_min * 60:
             print(f"time budget {args.time_budget_min} min poora, step {step} par ruk raha hoon", flush=True)
-            save_checkpoint(model, opt, step, losses, config, ckpt_path)
+            save_checkpoint(model, opt, step, losses, config, ckpt_path,
+                            loss_first50=loss_first50,
+                            cumulative_elapsed_sec=prev_elapsed_sec + (time.time() - t_start))
             stopped_early = True
             break
 
     elapsed = time.time() - t_start
+    cumulative_elapsed = prev_elapsed_sec + elapsed
+    if loss_first50 is None and start_step == 0 and losses:
+        loss_first50 = round(float(np.mean(losses[:50])), 4)
     test_loss = eval_masked(model, Xt, Yt, args.batch, eval_rng, batches=60)
     samples = []
     for p in PROMPTS:
@@ -550,7 +567,9 @@ def main():
 
     np.savez(ART / "blanc_nano.npz", **model.w)
     (ART / "vocab.json").write_text(json.dumps(tok.vocab, ensure_ascii=False), encoding="utf-8")
-    save_checkpoint(model, opt, step, losses, config, ckpt_path)
+    save_checkpoint(model, opt, step, losses, config, ckpt_path,
+                    loss_first50=loss_first50,
+                    cumulative_elapsed_sec=cumulative_elapsed)
     metrics = {
         "examples": n_train,
         "test_examples": n_test,
@@ -563,7 +582,8 @@ def main():
         "stopped_early_time_budget": stopped_early,
         "batch": args.batch,
         "train_seconds_this_run": round(elapsed, 1),
-        "loss_first50": round(float(np.mean(losses[:50])), 4) if losses else None,
+        "train_seconds_cumulative": round(cumulative_elapsed, 1),
+        "loss_first50": loss_first50,
         "loss_last50": round(float(np.mean(losses[-50:])), 4) if losses else None,
         "test_loss_masked": round(test_loss, 4),
         "loss_note": "masked SFT loss: sirf assistant jawab+eos tokens par; "
