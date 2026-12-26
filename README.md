@@ -36,6 +36,9 @@ pipeline_tag: text-generation
 - [Architecture](#architecture)
 - [Dataset](#dataset)
 - [Quick Start](#quick-start)
+- [Python Package](#python-package)
+- [Demo](#demo)
+- [Evaluation](#evaluation)
 - [Repository Structure](#repository-structure)
 - [Roadmap](#roadmap)
 - [Author](#author)
@@ -176,6 +179,60 @@ Pair the weights with [`vocab.json`](vocab.json) for tokenization and [`config.j
 
 ---
 
+## Python Package
+
+A pure-NumPy inference package is prepared in this repository
+([`blanc_ai/`](blanc_ai/), [`pyproject.toml`](pyproject.toml)).
+
+> **Honest status:** the package is ready, but it is **not published on
+> PyPI yet**. Publishing will happen from the author's PyPI account.
+> Until then, install from a local clone:
+
+```bash
+git clone https://github.com/MrVempiree/Blanc-Ai
+cd Blanc-Ai
+pip install .
+```
+
+Then download `blanc_nano.npz` and `vocab.json` (see Quick Start) and:
+
+```python
+from blanc_ai import load_model
+
+model = load_model("blanc_nano.npz", "vocab.json", "config.json")
+print(model.generate("user: xss kya hota hai? blanc:", max_new_tokens=40))
+```
+
+Once published, the intended install will be `pip install blanc-ai`.
+Samples are still weak at this checkpoint — see Evaluation below.
+
+---
+
+## Demo
+
+A Gradio demo is prepared in [`space/`](space/) for a Hugging Face
+Space: it downloads the weights from the model repo and generates on
+CPU, with an honest note that samples are still weak.
+
+> **Honest status:** the Space code is ready and syntax-tested, but the
+> Space is **not published yet**. Publishing will happen from the
+> author's Hugging Face account.
+
+---
+
+## Evaluation
+
+Measured results, dated, with unedited samples:
+[`eval/RESULTS.md`](eval/RESULTS.md).
+
+- Checkpoint step 2,400 (2026-12-23): train loss **4.0229**,
+  held-out test loss **4.0797** (masked SFT loss)
+- 8 test prompts, **none cleanly correct yet** — samples are garbled
+- No benchmark score is claimed; none has been run yet
+
+
+---
+
 ## Repository Structure
 
 ```text
@@ -187,6 +244,16 @@ Blanc-Ai/
 ├── metrics_xl.json            # Training metrics and loss curve
 ├── requirements.txt           # Python dependencies
 ├── CONTRIBUTING.md            # How to contribute
+├── pyproject.toml             # Python package metadata (PyPI-ready, unpublished)
+├── blanc_ai/                  # Pure-NumPy inference package
+│   ├── __init__.py
+│   └── model.py               # Weights loading + generation
+├── space/                     # Gradio demo for HF Space (prepared, unpublished)
+│   ├── app.py
+│   ├── requirements.txt
+│   └── README.md
+├── eval/
+│   └── RESULTS.md             # Dated measured results and honest samples
 ├── src/
 │   └── blanc.py               # Model definition
 ├── training/
@@ -216,6 +283,9 @@ Blanc-Ai/
 
 - [ ] Continue training beyond the current 2,400-step checkpoint
 - [ ] Improve dataset quality with verified, deduplicated examples
+- [x] Publish dated evaluation results with honest samples ([`eval/RESULTS.md`](eval/RESULTS.md))
+- [ ] Publish the Python package on PyPI from the author's account
+- [ ] Publish the Gradio demo Space from the author's account
 - [ ] Add a proper evaluation suite with held-out benchmarks
 - [ ] Publish generation examples as quality improves
 - [ ] Explore a larger model once the training pipeline is proven
