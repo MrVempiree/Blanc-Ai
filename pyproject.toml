@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blanc-ai"
+version = "0.1.0"
+description = "Blanc-Ai: a 10.04M-parameter language model trained from scratch by Lavish Gangwar (learning model, honest metrics)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Lavish Gangwar" }]
+keywords = ["language-model", "transformer", "cybersecurity", "bug-bounty", "from-scratch"]
+dependencies = ["numpy"]
+
+[project.urls]
+Homepage = "https://github.com/MrVempiree/Blanc-Ai"
+Model = "https://huggingface.co/MrVempiree/Blanc-Ai"
+
+[tool.setuptools]
+packages = ["blanc_ai"]
