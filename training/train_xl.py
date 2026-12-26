@@ -13,26 +13,54 @@ import ctypes
 import gc
 import json
 import math
+import sys
 import time
 from pathlib import Path
 
 import numpy as np
 
-from blanc import Tokenizer
-
 ROOT = Path(__file__).parent
+SRC_DIR = ROOT.parent / "src"
+try:
+    from blanc import Tokenizer
+except ImportError:
+    if str(SRC_DIR) not in sys.path:
+        sys.path.insert(0, str(SRC_DIR))
+    from blanc import Tokenizer
+
 ART = ROOT / "artifacts_xl"
+DATA_DIR = ROOT / "data_clean"
 
 # ---- tez sgemm (sgemm.c); na mile to numpy fallback ----
 _lib = None
-try:
-    _lib = ctypes.CDLL(str(ROOT / "artifacts" / "libsgemm.so"))
-    _fptr = np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS")
-    _lib.sgemm.argtypes = [_fptr, _fptr, _fptr] + [ctypes.c_int] * 5
-    _lib.sgemm_batch.argtypes = ([_fptr, _fptr, _fptr] + [ctypes.c_int] * 6
-                                 + [ctypes.c_long] * 3)
-except OSError:
-    _lib = None
+
+
+def _load_sgemm(lib_path):
+    global _lib
+    try:
+        lib = ctypes.CDLL(str(lib_path))
+        fptr = np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS")
+        lib.sgemm.argtypes = [fptr, fptr, fptr] + [ctypes.c_int] * 5
+        lib.sgemm_batch.argtypes = ([fptr, fptr, fptr] + [ctypes.c_int] * 6
+                                    + [ctypes.c_long] * 3)
+        _lib = lib
+    except OSError:
+        _lib = None
+
+
+_load_sgemm(ROOT / "artifacts" / "libsgemm.so")
+
+
+def _atomic_write_text(path, text, encoding="utf-8"):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text, encoding=encoding)
+    tmp.replace(path)
+
+
+def _atomic_savez(path, **data):
+    tmp = path.with_suffix(".tmp.npz")
+    np.savez(tmp, **data)
+    tmp.replace(path)
 
 
 def mm(A, B, transa=False, transb=False):
@@ -77,9 +105,10 @@ def mm3(A3, W, transb=False):
 
 
 # ---------------- data ----------------
-def load_rows(name):
+def load_rows(name, data_dir=None):
+    base = Path(data_dir) if data_dir is not None else DATA_DIR
     rows = []
-    with (ROOT / "data_clean" / name).open(encoding="utf-8") as f:
+    with (base / name).open(encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
             user = next(m["content"] for m in row["messages"] if m["role"] == "user")
@@ -113,26 +142,28 @@ def encode_rows(rows, tok, ctx):
     return X, Y, total_tok, target_tok
 
 
-def iter_rows(name):
-    with (ROOT / "data_clean" / name).open(encoding="utf-8") as f:
+def iter_rows(name, data_dir=None):
+    base = Path(data_dir) if data_dir is not None else DATA_DIR
+    with (base / name).open(encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
             user = next(m["content"] for m in row["messages"] if m["role"] == "user")
             asst = next(m["content"] for m in row["messages"] if m["role"] == "assistant")
             yield user, asst
 
-def count_lines(name):
+def count_lines(name, data_dir=None):
+    base = Path(data_dir) if data_dir is not None else DATA_DIR
     n=0
-    with (ROOT / "data_clean" / name).open(encoding="utf-8") as f:
+    with (base / name).open(encoding="utf-8") as f:
         for _ in f: n+=1
     return n
 
-def encode_stream(name, tok, ctx, n):
+def encode_stream(name, tok, ctx, n, data_dir=None):
     eos = tok.stoi["<eos>"]
     X = np.zeros((n, ctx), dtype=np.int32)
     Y = np.full((n, ctx), -100, dtype=np.int32)
     total_tok=target_tok=0
-    for i,(user,asst) in enumerate(iter_rows(name)):
+    for i,(user,asst) in enumerate(iter_rows(name, data_dir=data_dir)):
         prompt = tok.encode(f"user: {user} blanc:")
         answer = tok.encode(asst) + [eos]
         ids = (prompt + answer)[: ctx + 1]
@@ -423,9 +454,18 @@ def main():
     ap.add_argument("--eval-every", type=int, default=250)
     ap.add_argument("--time-budget-min", type=float, default=0,
                     help="0 = koi budget nahi; warna itne minute baad saaf ruk jao")
+    ap.add_argument("--data-dir", type=Path, default=DATA_DIR,
+                    help="Directory containing blanc_train_clean.jsonl / blanc_test_clean.jsonl")
+    ap.add_argument("--art-dir", type=Path, default=ART,
+                    help="Directory for checkpoints, vocab.json, and metrics.json")
+    ap.add_argument("--sgemm-lib", type=Path, default=ROOT / "artifacts" / "libsgemm.so",
+                    help="Optional path to compiled libsgemm.so")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--gradcheck", action="store_true")
     args = ap.parse_args()
+    _load_sgemm(args.sgemm_lib)
+    art_dir = args.art_dir
+    data_dir = args.data_dir
 
     if args.gradcheck:
         rng = np.random.default_rng(0)
@@ -451,22 +491,22 @@ def main():
             print(f"{name}{pos} numeric={numeric:.5f} analytic={analytic:.5f}")
         return
 
-    ART.mkdir(exist_ok=True)
-    n_train = count_lines("blanc_train_clean.jsonl")
-    n_test = count_lines("blanc_test_clean.jsonl")
-    vocab_path = ART / "vocab.json"
+    art_dir.mkdir(parents=True, exist_ok=True)
+    n_train = count_lines("blanc_train_clean.jsonl", data_dir=data_dir)
+    n_test = count_lines("blanc_test_clean.jsonl", data_dir=data_dir)
+    vocab_path = art_dir / "vocab.json"
     if args.resume and vocab_path.exists():
         # Resume par vocab freeze: naya merge token IDs badal dega aur
         # checkpoint ki seekhi hui embeddings toot jayengi. Purana vocab
         # rakho, naye shabd <unk> honge — ye seema report me saaf hai.
         tok = Tokenizer(json.loads(vocab_path.read_text(encoding="utf-8")))
-        print(f"vocab frozen from artifacts/vocab.json size={len(tok.vocab)}", flush=True)
+        print(f"vocab frozen from {vocab_path} size={len(tok.vocab)}", flush=True)
     else:
-        tok = Tokenizer.build((f"user: {u} blanc: {a}" for u, a in iter_rows("blanc_train_clean.jsonl")), max_vocab=args.vocab_cap)
+        tok = Tokenizer.build((f"user: {u} blanc: {a}" for u, a in iter_rows("blanc_train_clean.jsonl", data_dir=data_dir)), max_vocab=args.vocab_cap)
         gc.collect()
     print(f"train examples={n_train} test examples={n_test} vocab={len(tok.vocab)}", flush=True)
-    X, Y, total_tok, target_tok = encode_stream("blanc_train_clean.jsonl", tok, args.context, n_train)
-    Xt, Yt, _, _ = encode_stream("blanc_test_clean.jsonl", tok, args.context, n_test)
+    X, Y, total_tok, target_tok = encode_stream("blanc_train_clean.jsonl", tok, args.context, n_train, data_dir=data_dir)
+    Xt, Yt, _, _ = encode_stream("blanc_test_clean.jsonl", tok, args.context, n_test, data_dir=data_dir)
     gc.collect()
     print(f"train tokens={total_tok} target(answer) tokens={target_tok}", flush=True)
 
@@ -478,7 +518,7 @@ def main():
     opt = AdamState(model.w, lr=args.lr)
     print(f"params={model.param_count():,}", flush=True)
 
-    ckpt_path = ART / "checkpoint_full.npz"
+    ckpt_path = art_dir / "checkpoint_full.npz"
     start_step = 0
     losses = []
     if args.resume and ckpt_path.exists():
@@ -496,8 +536,8 @@ def main():
     rng = np.random.default_rng(11 + start_step)
     eval_rng = np.random.default_rng(99)
     progress = []
-    if (ART / "train_progress.json").exists() and args.resume:
-        progress = json.loads((ART / "train_progress.json").read_text(encoding="utf-8"))
+    if (art_dir / "train_progress.json").exists() and args.resume:
+        progress = json.loads((art_dir / "train_progress.json").read_text(encoding="utf-8"))
 
     t_start = time.time()
     step = start_step
@@ -533,15 +573,15 @@ def main():
                      "test_loss_masked": round(test_loss, 4),
                      "elapsed_sec": round(elapsed, 1)}
             progress.append(entry)
-            (ART / "train_progress.json").write_text(
-                json.dumps(progress, indent=2), encoding="utf-8")
+            _atomic_write_text(
+                art_dir / "train_progress.json", json.dumps(progress, indent=2))
             print(f"  eval step {step}: test_loss_masked {test_loss:.4f}", flush=True)
 
         if step % args.checkpoint_every == 0 or step == args.steps:
             save_checkpoint(model, opt, step, losses, config, ckpt_path)
-            np.savez(ART / "blanc_nano.npz", **model.w)
-            (ART / "vocab.json").write_text(
-                json.dumps(tok.vocab, ensure_ascii=False), encoding="utf-8")
+            _atomic_savez(art_dir / "blanc_nano.npz", **model.w)
+            _atomic_write_text(
+                art_dir / "vocab.json", json.dumps(tok.vocab, ensure_ascii=False))
 
         if args.time_budget_min and (time.time() - t_start) > args.time_budget_min * 60:
             print(f"time budget {args.time_budget_min} min poora, step {step} par ruk raha hoon", flush=True)
@@ -557,8 +597,8 @@ def main():
         samples.append({"prompt": p, "output": out})
         print(f"\nPROMPT: {p}\nOUTPUT: {out}", flush=True)
 
-    np.savez(ART / "blanc_nano.npz", **model.w)
-    (ART / "vocab.json").write_text(json.dumps(tok.vocab, ensure_ascii=False), encoding="utf-8")
+    _atomic_savez(art_dir / "blanc_nano.npz", **model.w)
+    _atomic_write_text(art_dir / "vocab.json", json.dumps(tok.vocab, ensure_ascii=False))
     save_checkpoint(model, opt, step, losses, config, ckpt_path)
     metrics = {
         "examples": n_train,
@@ -586,8 +626,8 @@ def main():
         "epochs_this_run_approx": round(
             (step - start_step) * args.batch / max(1, n_train), 4),
     }
-    (ART / "metrics.json").write_text(
-        json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    _atomic_write_text(
+        art_dir / "metrics.json", json.dumps(metrics, ensure_ascii=False, indent=2))
     print(f"\nDONE step={step} params={model.param_count():,} "
           f"loss_last50={metrics['loss_last50']} test_loss_masked={test_loss:.4f} "
           f"time={elapsed:.0f}s", flush=True)
