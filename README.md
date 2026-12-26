@@ -36,3 +36,5 @@ https://huggingface.co/MrVempiree/Blanc-Ai
 
 Lavish Gangwar — Cybersecurity Researcher
 GitHub: https://github.com/MrVempiree
+
+**Model weights:** Download `blanc_nano.npz` from the [Blanc-Ai model weights release](https://github.com/MrVempiree/Blanc-Ai/releases/tag/blanc-ai-model).
