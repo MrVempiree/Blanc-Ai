@@ -61,8 +61,8 @@ class BlancAi:
     def from_files(cls, weights_path="blanc_nano.npz", vocab_path="vocab.json",
                    config_path=None):
         """Load Blanc-Ai from a weights .npz, vocab.json and optional config.json."""
-        data = np.load(weights_path)
-        weights = {name: data[name] for name in data.files}
+        with np.load(weights_path, allow_pickle=False) as data:
+            weights = {name: data[name] for name in data.files}
         with open(vocab_path, encoding="utf-8") as f:
             vocab = json.load(f)
         config = None
@@ -78,7 +78,11 @@ class BlancAi:
     def decode(self, ids):
         toks = [self.vocab[i] for i in ids
                 if self.vocab[i] not in ("<unk>", "<eos>")]
-        return re.sub(r" ([.,!?;:])", r"\1", " ".join(toks))
+        text = " ".join(toks)
+        text = re.sub(r" ([.,!?;:)\]])", r"\1", text)
+        text = re.sub(r"([(\[]) ", r"\1", text)
+        text = re.sub(r" / ", "/", text)
+        return text
 
     def _forward(self, ids):
         """ids: list[int] -> logits for the last position, shape [vocab]."""
@@ -103,8 +107,15 @@ class BlancAi:
         x = _layernorm(x, w["lnf_g"], w["lnf_b"])
         return x[-1] @ w["tok_emb"].T
 
-    def generate(self, prompt, max_new_tokens=40, temperature=0.8, seed=3):
-        """Generate a continuation for prompt. Returns decoded text.
+    def generate(self, prompt, max_new_tokens=40, temperature=0.8, seed=3,
+                 top_k=None):
+        """Generate a continuation for prompt and return decoded new tokens only.
+
+        Unlike ``src.blanc.BlancNano.generate`` (which returns prompt +
+        continuation), this method returns only the newly generated text.
+        Pass ``seed=None`` for non-deterministic sampling, ``temperature=0``
+        for greedy decoding, and ``top_k`` (int > 0) to restrict sampling
+        to the top-k highest-probability tokens.
 
         Samples are still weak at this checkpoint; treat output as a
         learning-model demo, not a reliable answer.
@@ -120,7 +131,11 @@ class BlancAi:
             if temperature <= 0:
                 nxt = int(np.argmax(logits))
             else:
-                probs = _softmax(logits / temperature)
+                scaled = logits / temperature
+                if top_k is not None and 0 < top_k < len(scaled):
+                    cutoff = np.partition(scaled, -top_k)[-top_k]
+                    scaled = np.where(scaled >= cutoff, scaled, -1e9)
+                probs = _softmax(scaled)
                 nxt = int(rng.choice(len(probs), p=probs))
             if nxt == eos:
                 break
