@@ -321,5 +321,8 @@ class Adam:
             self.v[i] = self.b2 * self.v[i] + (1 - self.b2) * g * g
             mhat = self.m[i] / (1 - self.b1 ** self.t)
             vhat = self.v[i] / (1 - self.b2 ** self.t)
-            p.data -= self.lr * (mhat / (np.sqrt(vhat) + self.eps) + self.wd * p.data)
+            # Decoupled AdamW: only decay 2D non-embedding matrices (skip LayerNorm, biases, embeddings).
+            if self.wd > 0 and p.data.ndim >= 2 and p.name not in ("tok_emb", "pos_emb"):
+                p.data *= (1.0 - self.lr * self.wd)
+            p.data -= self.lr * (mhat / (np.sqrt(vhat) + self.eps))
             p.grad = np.zeros_like(p.data)
