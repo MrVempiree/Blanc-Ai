@@ -25,3 +25,12 @@ the author's Hugging Face account.
 - Model: https://huggingface.co/MrVempiree/Blanc-Ai
 - Code: https://github.com/MrVempiree/Blanc-Ai
 - License: MIT
+
+## Deployment Notes
+
+- `space/requirements.txt` pins `gradio==5.0.0` (matching `sdk_version` above)
+  and installs `blanc-ai` directly from GitHub until it is published on PyPI.
+- `app.py` downloads `config.json` alongside `blanc_nano.npz` and `vocab.json`
+  (falling back to `blanc_ai`'s `DEFAULT_CONFIG` if `config.json` is absent).
+- Set Temperature to `0.0` for deterministic greedy decoding, or change Seed
+  for different sampled outputs.
