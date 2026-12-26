@@ -252,19 +252,21 @@ class BigBlanc:
         xf_flat = xf.reshape(B * T, d)
         xf_valid = np.ascontiguousarray(xf_flat[valid])
         tv = flat_tgt[valid]
+        n = len(tv)
+        for k in self.grads:
+            self.grads[k][:] = 0
+        if n == 0:
+            # All target positions are masked (-100); avoid 0/0 NaN.
+            return 0.0
         lv = mm(xf_valid, w["tok_emb"], transb=True)
         lv = lv - lv.max(-1, keepdims=True)
         e = np.exp(lv)
         probs = e / e.sum(-1, keepdims=True)
-        n = len(tv)
         loss = -np.log(probs[np.arange(n), tv] + 1e-9).mean()
 
         g = probs
         g[np.arange(n), tv] -= 1.0
         g /= n
-
-        for k in self.grads:
-            self.grads[k][:] = 0
         # tied head, sirf valid rows par
         self.grads["tok_emb"] += mm(g, xf_valid, transa=True)
         dxf_flat = np.zeros((B * T, d), dtype=np.float32)
@@ -376,15 +378,20 @@ def eval_masked(model, X, Y, batch, rng, batches=30):
     losses = []
     for _ in range(batches):
         idx = rng.integers(0, len(X), size=batch)
-        logits = model.forward(X[idx])
-        lt = logits.reshape(-1, model.V)
         tt = Y[idx].reshape(-1)
         valid = tt >= 0
-        lv = lt[valid]
+        if not np.any(valid):
+            continue
+        xf, _ = model.forward(X[idx], train=True)
+        xf_valid = np.ascontiguousarray(xf.reshape(-1, model.d)[valid])
+        lv = mm(xf_valid, model.w["tok_emb"], transb=True)
         lv = lv - lv.max(-1, keepdims=True)
         e = np.exp(lv)
         probs = e / e.sum(-1, keepdims=True)
-        losses.append(-np.log(probs[np.arange(valid.sum()), tt[valid]] + 1e-9).mean())
+        tv = tt[valid]
+        losses.append(-np.log(probs[np.arange(len(tv)), tv] + 1e-9).mean())
+    if not losses:
+        return float("nan")
     return float(np.mean(losses))
 
 
@@ -504,6 +511,8 @@ def main():
             frac = (step - args.warmup) / max(1, args.steps - args.warmup)
             opt.lr = args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * frac)))
         idx = rng.integers(0, len(X), size=args.batch)
+        if not np.any(Y[idx] >= 0):
+            continue
         loss = model.loss_and_backward(X[idx], Y[idx])
         total = math.sqrt(sum(float((g ** 2).sum()) for g in model.grads.values()))
         if total > 1.0:
